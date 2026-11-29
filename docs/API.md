@@ -136,6 +136,9 @@
 
 1. **身份不降级**：Chrome 扩展不可用时只有 `browser_identity: "prefer-current"` 允许降级到匿名 headless，并把原因写进 `warnings` / `report.browser.downgradeReason`；其余组合抛错。Desktop BrowserHost 不可用时明确失败（`DSH 内置浏览器采集服务不可用；不会切换浏览器或身份`）。
 2. **网络策略统一**：`allow_private=false` 时 loopback、10/8、172.16/12、192.168/16、169.254/16、`::1`、`fc00::/7`、`fe80::/10`、`.local`、`.internal` 与云 metadata 一律阻断（`blocked a private/local navigation host`、`blocked a hostname resolving to a private/local address`）；三类后端共用同一策略。
+   DSH 内置浏览器后端的 loopback 采集还要**精确 origin 授权**：目标本身是 loopback 主机名或地址时 `capture_start` 必须带
+   `localOrigin` 且与目标 origin 完全一致，插件按目标 URL 自动填；缺它或对不上会被 Desktop 拒绝
+   （`Browser capture of a loopback page needs the exact local origin of that page`）。私网段（10/172.16/192.168）仍只凭 `allow_private`。
 3. **写入按真实会话策略**：每次写入前重新解析 `sandboxPolicy`；read-only 抛 `huoqu writes capture files and browser temporary data`；`workspace-write` 只能写 `workspaceRoot`、`/tmp`、`os.tmpdir()`，写 `~/Downloads` 需要 `danger-full-access`。
 4. **目录不覆盖他人内容**：`output_dir` 必须是真实目录（`output_dir must be a real directory, not a symlink or file`）；已有内容必须由 `manifest.json` / `report.json` 证明是 huoqu 产物，否则 `输出目录无法确认归属 huoqu，已拒绝覆盖`；同一目录同时只允许一个采集写入（`another capture is already writing to ...`），写入走 staging + 事务替换。
 5. **结果口径**：只有资源完整、离线 HTML/MHTML 预览与内容/图片检查通过、浏览器清理成功才是 `completed`；否则 `partial`；清理失败阻止发布与替换并报告残留。

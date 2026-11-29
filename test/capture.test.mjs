@@ -384,6 +384,9 @@ test("embedded capture uses owned chunks and separate anonymous verifier; closes
     assert.equal(state.verifier.navigations, 2);
     assert.equal(calls.at(-1).action, "capture_close");
     assert.ok(calls.every(call => call.sessionId === "embedded-session"));
+    // A public target keeps the plain allowPrivate contract and carries no local origin.
+    assert.equal(calls[0].allowPrivate, false);
+    assert.equal("localOrigin" in calls[0], false);
     assert.match(await fs.readFile(path.join(outputDir, "index.html"), "utf8"), /Embedded fixture/);
   });
 });
@@ -416,6 +419,8 @@ test("embedded capture passes the private-network policy into the Desktop Browse
     }, undefined, undefined, operation), /Invalid embedded (?:screenshot|mhtml) size/);
     const start = requests.find((request) => request.action === "capture_start");
     assert.equal(start.allowPrivate, true);
+    // The embedded BrowserHost authorizes loopback by exact origin, so the plugin names the origin it opened.
+    assert.equal(start.localOrigin, "http://127.0.0.1");
     assert.equal(requests.at(-1).action, "capture_close");
   });
 });

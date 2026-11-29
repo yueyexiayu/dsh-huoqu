@@ -3,6 +3,14 @@
 倒序排列。版本号唯一来源是 `package.json`；日期取提交 author date。
 2026-11-28 之前的条目由 git 历史倒推整理：只有标题、无正文可判语义的已标注「据提交标题」；`v0.2.7`、`v0.2.10`、`v0.2.12` 没有 git tag，按版本递增提交归因。`0.2.0` 从未存在。
 
+## 0.2.14 · 2026-11-29 · 内置采集在 loopback 目标上携带精确 origin
+
+- `lib/capture.js` 新增 `loopbackCaptureOrigin()`：内置（Desktop BrowserHost）采集的目标是 `http(s)` 回环地址时，`capture_start` 额外带 `localOrigin = url.origin`；公网与私网目标维持原契约，不带该字段。
+- 新增 `isLoopbackAddress()`，与宿主 `browser-loopback.ts` 同口径：`localhost` / `*.localhost`、127/8、`0.0.0.0`、`::1`、`::`、`::ffff:127.x` / `::ffff:7f00:1`。
+- 宿主侧 `capture_start` 现在要求 loopback 目标带精确 origin（同源才放行，抓取子资源同样按该 origin 授权）；不带或不等会明确报错，不再仅凭 `allowPrivate` 进入本机页面。
+- `test/capture.test.mjs` 增加两条断言：私网 loopback 目标带上 `localOrigin`，公网目标不带该字段；[docs/API.md](docs/API.md) §5 补精确 origin 契约。
+- 验证：`for file in lib/*.js; do node --check` 全过；`node --test test/*.test.mjs` 225 tests / 215 pass / 0 fail / 10 skip / exit 0。未跑浏览器 opt-in、官方 ASAR 契约与真实 Desktop BrowserHost 往返。
+
 ## 0.2.13 · 2026-11-28 · 补齐工程文档，修正官方会话契约夹具
 
 - 新增 [docs/API.md](docs/API.md)：工具 `huoqu` 参数与返回、侧栏 `/api/huoqu` 五个 action、状态码、`sessionId`/排队/保留规则、`report.json` 与 `manifest.json` 字段、权限与不变量。
